@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw Live Pipeline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-[#0d1117] text-gray-300 font-mono text-sm h-screen flex flex-col">
+
+    <header class="border-b border-gray-800 p-4 flex justify-between items-center bg-[#161b22]">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <h1 class="text-white font-bold text-lg">OpenClaw Action Pipeline</h1>
+        </div>
+        <div id="status" class="text-xs text-gray-500">Connecting to localhost:8000...</div>
+    </header>
+
+    <main id="pipeline" class="flex-1 overflow-y-auto p-6 space-y-2 custom-scrollbar">
+        <div class="text-gray-600 italic">Waiting for logs...</div>
+    </main>
+
+    <script>
+        const pipeline = document.getElementById('pipeline');
+        const statusText = document.getElementById('status');
+        const ws = new WebSocket('ws://localhost:8000/ws');
+
+        ws.onopen = () => { statusText.innerText = 'Connected'; statusText.classList.add('text-green-500'); };
+        
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (pipeline.innerText.includes('Waiting')) pipeline.innerHTML = '';
+
+            const entry = document.createElement('div');
+            const isError = data.status === 'error';
+            
+            entry.className = `flex gap-4 p-3 rounded border ${isError ? 'border-red-900 bg-red-950/20' : 'border-gray-800 bg-[#161b22]'} hover:border-gray-600 transition-all`;
+            
+            entry.innerHTML = `
+                <div class="flex-none text-gray-500">${new Date(data.time).toLocaleTimeString()}</div>
+                <div class="flex-none w-24 font-bold ${isError ? 'text-red-500' : 'text-blue-400'}">[${data.level}]</div>
+                <div class="flex-1">
+                    <span class="text-gray-400 mr-2">${data.subsystem}:</span>
+                    <span class="${isError ? 'text-red-200' : 'text-gray-100'}">${data.message}</span>
+                </div>
+            `;
+            
+            pipeline.prepend(entry); // 最新的放在最上面
+        };
+
+        ws.onclose = () => { statusText.innerText = 'Disconnected'; statusText.className = 'text-red-500'; };
+    </script>
+</body>
+</html>
