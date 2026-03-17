@@ -5,26 +5,56 @@ from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
-
-# 允许跨域
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 LOG_FILE = "/tmp/openclaw/openclaw-runtime.log"
 
+def translate_log(line):
+    """Translates raw OpenClaw JSONL logs into structured UI action cards."""
+    try:
+        raw_data = json.loads(line)
+        msg = raw_data.get("1", "")
+        meta = raw_data.get("_meta", {})
+        level = meta.get("logLevelName", "INFO")
+        timestamp = raw_data.get("time", "")
+
+        # Default payload structure
+        payload = {
+            "time": timestamp,
+            "title": "System Heartbeat",
+            "icon": "⚙️",
+            "color": "gray",
+            "desc": msg
+        }
+
+        # --- Semantic Mapping Rules ---
+        if "run_started" in msg:
+            payload.update({"title": "AI Awakening", "icon": "⚡", "color": "blue", "desc": "New instructions received. Initializing workflow..."})
+        elif "run_completed" in msg:
+            payload.update({"title": "Task Finalized", "icon": "✅", "color": "green", "desc": "All queues cleared. Entering standby mode."})
+        elif "pre-prompt" in msg:
+            payload.update({"title": "Assembling Context", "icon": "🧠", "color": "indigo", "desc": "Reading history and system prompts. Preparing to think..."})
+        elif "tool=browser" in msg:
+            payload.update({"title": "Browser Hijack", "icon": "🌐", "color": "blue", "desc": "Invoking headless browser for web operations..."})
+        elif "Browser control service ready" in msg:
+            payload.update({"title": "Browser Ready", "icon": "🚀", "color": "green", "desc": "Kernel active. Pages are now interactable."})
+        elif "tool=exec" in msg:
+            payload.update({"title": "Shell Execution", "icon": "💻", "color": "yellow", "desc": "Executing low-level system commands..."})
+        elif "isError=true" in msg or level in ["ERROR", "WARN"]:
+            err_text = msg.split("error=")[-1] if "error=" in msg else msg
+            payload.update({"title": "Execution Blocked", "icon": "⚠️", "color": "red", "desc": err_text})
+        elif "lane task done" in msg or "queueDepth" in msg:
+            return None # Filter out internal scheduling noise
+
+        return payload
+    except Exception:
+        return None
+
 async def log_reader():
-    """异步迭代日志新行"""
     if not os.path.exists(LOG_FILE):
-        # 初始等待文件创建
-        while not os.path.exists(LOG_FILE):
-            await asyncio.sleep(1)
-            
+        while not os.path.exists(LOG_FILE): await asyncio.sleep(1)
     with open(LOG_FILE, "r") as f:
-        f.seek(0, 2)  # 移到末尾
+        f.seek(0, 2)
         while True:
             line = f.readline()
             if not line:
@@ -35,31 +65,10 @@ async def log_reader():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
-    print("🚀 可视化端已连接")
-    
     async for line in log_reader():
-        try:
-            raw_data = json.loads(line)
-            # 解析 OpenClaw 特有的日志结构
-            msg = raw_data.get("1", "")
-            meta = raw_data.get("_meta", {})
-            level = meta.get("logLevelName", "INFO")
-            timestamp = raw_data.get("time", "")
-
-            # 结构化输出
-            payload = {
-                "time": timestamp,
-                "level": level,
-                "message": msg,
-                "subsystem": meta.get("name", "core"),
-                "status": "success" if level != "ERROR" else "error"
-            }
-            
-            # 过滤噪音（可选，只发送有意义的动作）
-            if msg:
-                await websocket.send_json(payload)
-        except Exception as e:
-            print(f"解析错误: {e}")
+        action = translate_log(line)
+        if action:
+            await websocket.send_json(action)
 
 if __name__ == "__main__":
     import uvicorn

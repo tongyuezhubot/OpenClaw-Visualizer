@@ -1,56 +1,84 @@
-# 🦞 OpenClaw Visualizer (旁路动作可视化面板)
+# 🦞 OpenClaw Visualizer
 
-An elegant, real-time dashboard for visualizing [OpenClaw](https://github.com/openclaw/openclaw) agent actions and execution pipelines.
-
-OpenClaw Visualizer 作为一个轻量级的“旁路监听器 (Sidecar)”，通过实时截获 OpenClaw 的底层 Debug 日志，将 AI 的黑盒思考过程和工具调用动作转化为类似 GitHub Actions 的精美流水线卡片。
-
-## ✨ 特性 (Features)
-* **零侵入性 (Zero-Intrusion):** 无需修改 OpenClaw 核心代码，不作为插件运行，绝不影响 AI 主进程。
-* **极低延迟 (Low Latency):** 基于 FastAPI 和 WebSocket 的异步数据流。
-* **直观呈现 (Clear UI):** Tailwind CSS 打造的暗黑极客风格，自动区分思考 (`Thought`)、动作 (`Action`) 和报错 (`Error`)。
-
-## 🚀 快速开始 (Quick Start)
-
-### 1. 配置 OpenClaw
-在运行本工具前，请确保您的 OpenClaw 开启了文件日志输出。编辑 `~/.openclaw/openclaw.json`，确保包含以下配置：
-
-\`\`\`json
-{
-  "logging": {
-    "level": "debug", 
-    "file": "/tmp/openclaw/openclaw-runtime.log"
-  }
-}
-\`\`\`
-
-### 2. 启动可视化器
-克隆本仓库后，直接运行一键启动脚本：
-
-\`\`\`bash
-git clone https://github.com/yourusername/openclaw-visualizer.git
-cd openclaw-visualizer
-
-# 赋予脚本执行权限
-chmod +x start.sh
-
-# 一键安装依赖并启动服务
-./start.sh
-\`\`\`
-
-### 3. 查看效果
-1. 在浏览器中打开本地的 `index.html` 文件。
-2. 开启一个新的终端标签页，执行任意 OpenClaw 任务（例如 `openclaw run "检查飞书日程"`）。
-3. 切回浏览器，享受实时动作流水线的视觉盛宴！
-
-## 📂 目录结构 (Structure)
-* `app.py`: FastAPI 后端，负责解析 `.log` 文件并通过 WebSocket 广播 JSON 数据。
-* `index.html`: 前端界面，负责接收 WebSocket 信号并动态渲染 DOM。
-* `start.sh`: 环境校验与启动脚手架。
-
-## 🛠️ 下一步计划 (Roadmap)
-- [x] 实时动作流水线展示
-- [ ] 实体/3D 机器人形象同步联动 (Three.js)
-- [ ] 动作状态的回溯与录像功能
+> **A real-time, sidecar dashboard for the [OpenClaw](https://github.com/openclaw/openclaw) AI ecosystem.**
 
 ---
-*Powered by Vibe Coding.*
+
+## 🌍 Language / 语言
+
+- [English](#english)
+- [中文说明](#中文)
+
+---
+
+<a name="english"></a>
+## 🇺🇸 English
+
+This tool provides a high-fidelity visual pipeline for OpenClaw's internal actions by parsing runtime logs. It translates raw JSON debug data into a human-readable "Command Center" UI.
+
+### ✨ Key Features
+
+- **Zero-Invasive:** Runs as a sidecar process. No modifications to OpenClaw core are required.
+- **Real-time Pipeline:** Visualizes "Awakening", "Browser Hijacking", "Tool Use", and "Reasoning" steps.
+- **Safety Monitoring:** Instantly flags API rate limits or execution errors in glowing red.
+
+### 🛠️ Quick Start
+
+1. **Configure OpenClaw:** Enable file logging in `~/.openclaw/openclaw.json`:
+
+   ```json
+   "logging": { "level": "debug", "file": "/tmp/openclaw/openclaw-runtime.log" }
+   ```
+
+2. **Launch:**
+
+   ```bash
+   chmod +x start.sh
+   ./start.sh
+   ```
+
+3. **Visualize:** Open `index.html` in your browser.
+
+---
+
+<a name="中文"></a>
+## 🇨🇳 中文
+
+本工具通过解析 OpenClaw 的运行日志，为 AI 的内部执行过程提供高保真的实时流水线。它将原始的 JSON 调试数据转化为直观的「指挥中心」界面。
+
+### ✨ 核心特性
+
+- **零侵入性：** 以旁路进程运行。无需修改 OpenClaw 核心代码，不影响 AI 运行。
+- **实时流水线：** 可视化「AI 觉醒」「浏览器接管」「工具调用」和「逻辑推理」全过程。
+- **安全监控：** 实时通过红色高亮反馈 API 频率限制或执行错误。
+
+### 🛠️ 快速上手
+
+1. **配置 OpenClaw：** 在 `~/.openclaw/openclaw.json` 中开启日志：
+
+   ```json
+   "logging": { "level": "debug", "file": "/tmp/openclaw/openclaw-runtime.log" }
+   ```
+
+2. **启动：**
+
+   ```bash
+   chmod +x start.sh
+   ./start.sh
+   ```
+
+3. **查看：** 在浏览器中打开 `index.html` 即可看到效果。
+
+---
+
+### ✅ Final Check & Next Step
+
+1. **Run `./start.sh`** one more time to ensure everything is initialized correctly.
+2. **Verify the UI:** The header should now proudly say **OpenClaw Action Pipeline**.
+3. **Check logs:** Any API errors should now appear as **Execution Blocked** in a striking red card.
+
+**Now that the visualization is complete, would you like to move on to the 3D Robot integration?** We can start by adding a simple 3D claw to the right side of your dashboard that moves when a "Browser Hijack" or "Shell Execution" event is detected!
+
+---
+
+*Created with Passion & Vibe Coding.*
